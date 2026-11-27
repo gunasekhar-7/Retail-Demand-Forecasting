@@ -22,17 +22,30 @@ DEFAULT_MAX_BODY_BYTES = 65_536
 DEFAULT_RATE_LIMIT = 0
 
 
+def expected_api_keys() -> list[str]:
+    """Return all configured shared keys, or empty list when auth is disabled."""
+    keys: list[str] = []
+    single = os.environ.get("DEMAND_API_KEY")
+    if single:
+        keys.append(single.strip())
+    multiple = os.environ.get("DEMAND_API_KEYS")
+    if multiple:
+        keys.extend(k.strip() for k in multiple.split(",") if k.strip())
+    return [k for k in keys if k]
+
+
 def expected_api_key() -> str | None:
     """Return the configured shared key, or None when auth is disabled."""
-    return os.environ.get("DEMAND_API_KEY") or None
+    keys = expected_api_keys()
+    return keys[0] if keys else None
 
 
 def verify_api_key(x_api_key: str | None = Header(default=None, alias="X-API-Key")) -> None:
-    """FastAPI dependency: enforce the shared key only when one is configured."""
-    expected = expected_api_key()
-    if expected is None:
+    """FastAPI dependency: enforce the shared key(s) only when configured."""
+    expected = expected_api_keys()
+    if not expected:
         return
-    if x_api_key is None or not secrets.compare_digest(x_api_key, expected):
+    if x_api_key is None or not any(secrets.compare_digest(x_api_key, key) for key in expected):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="invalid or missing API key",
@@ -41,31 +54,8 @@ def verify_api_key(x_api_key: str | None = Header(default=None, alias="X-API-Key
 
 
 def verify_api_keys(x_api_keys: str | None = Header(default=None, alias="X-API-Keys")) -> None:
-    """FastAPI dependency: enforce one of multiple configured keys.
-
-    Accepts a comma-separated list of keys in the header. When multiple keys are
-    configured (via DEMAND_API_KEYS), any one of them grants access. This enables
-    key rotation without downtime and per-tenant key policies.
-    """
-    expected_str = os.environ.get("DEMAND_API_KEYS", "")
-    if not expected_str:
-        return  # no key auth configured
-    expected_keys = [k.strip() for k in expected_str.split(",") if k.strip()]
-    if not expected_keys:
-        return
-    if x_api_keys is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="invalid or missing API key",
-            headers={"WWW-Authenticate": "ApiKey"},
-        )
-    provided = [k.strip() for k in x_api_keys.split(",") if k.strip()]
-    if provided not in expected_keys:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="invalid or missing API key",
-            headers={"WWW-Authenticate": "ApiKey"},
-        )
+    """FastAPI dependency: backwards compatibility alias for multi-key header."""
+    verify_api_key(x_api_key=x_api_keys)
 
 
 def resolve_request_id(value: str | None) -> str:

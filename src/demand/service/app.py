@@ -30,7 +30,6 @@ from demand.service.guard import (
     max_body_bytes,
     resolve_request_id,
     verify_api_key,
-    verify_api_keys,
 )
 from demand.service.observability import (
     IN_FLIGHT,
@@ -212,7 +211,7 @@ def create_app(artifacts_dir: Path | str | None = None) -> FastAPI:
         "/model",
         response_model=ModelInfo,
         tags=["forecast"],
-        dependencies=[Depends(verify_api_keys)],
+        dependencies=[Depends(verify_api_key)],
     )
     def model_info(request: Request) -> ModelInfo:
         predictor = predictor_or_503(request)
@@ -233,7 +232,7 @@ def create_app(artifacts_dir: Path | str | None = None) -> FastAPI:
         "/forecast",
         response_model=ForecastResponse,
         tags=["forecast"],
-        dependencies=[Depends(verify_api_keys)],
+        dependencies=[Depends(verify_api_key)],
     )
     def forecast(payload: ForecastRequest, request: Request) -> ForecastResponse:
         predictor = predictor_or_503(request)
@@ -259,7 +258,7 @@ def create_app(artifacts_dir: Path | str | None = None) -> FastAPI:
         "/forecast/what-if",
         response_model=WhatIfResponse,
         tags=["forecast"],
-        dependencies=[Depends(verify_api_keys)],
+        dependencies=[Depends(verify_api_key)],
     )
     def what_if(payload: WhatIfRequest, request: Request) -> WhatIfResponse:
         predictor = predictor_or_503(request)
@@ -301,7 +300,7 @@ def create_app(artifacts_dir: Path | str | None = None) -> FastAPI:
         "/reload",
         response_model=ReloadResponse,
         tags=["ops"],
-        dependencies=[Depends(verify_api_keys)],
+        dependencies=[Depends(verify_api_key)],
     )
     def reload_model(request: Request) -> ReloadResponse:
         try:
@@ -335,7 +334,7 @@ def create_app(artifacts_dir: Path | str | None = None) -> FastAPI:
         "/monitoring/drift",
         response_model=DriftReportResponse,
         tags=["ops"],
-        dependencies=[Depends(verify_api_keys)],
+        dependencies=[Depends(verify_api_key)],
     )
     def get_drift() -> DriftReportResponse:
         drift_file = directory / "monitoring" / "drift.json"

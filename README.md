@@ -33,10 +33,10 @@ Dataset: 6 series x 760 days (cutoff 2013-02-26), 3 walk-forward folds.
 
 > **Demo data.** These numbers come from the generated synthetic dataset. They verify the pipeline and the evaluation, not Walmart demand.
 
-| Model | WAPE | MAPE | Bias | RMSSE | Fit (s) | Series | Coverage |
-|---|---|---|---|---|---|---|---|
-| lightgbm | 17.7% | 21.4% | +0.013 | 0.571 | 3.5 | 6 | 6 |
-| seasonal_naive | 20.8% | 21.2% | -0.066 | 0.725 | 0.0 | 6 | 6 |
+| Model | WAPE | MAPE | Bias | RMSSE | Hier RMSSE (store|dept|overall) | Fit (s) | Series | Coverage |
+|---|---|---|---|---|---|---|---|---|---|
+| lightgbm | 17.7% | 21.4% | +0.013 | 0.571 | 0.577|0.577|0.577 | 1.3 | 6 | 6 |
+| seasonal_naive | 20.8% | 21.2% | -0.066 | 0.725 | 0.736|0.736|0.736 | 0.0 | 6 | 6 |
 
 **lightgbm** improves pooled WAPE by 3.1% (absolute) versus the seasonal-naive baseline (95% CI [+0.004, +0.045] over 6 series).
 

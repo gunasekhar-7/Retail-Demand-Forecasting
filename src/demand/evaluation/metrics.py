@@ -7,6 +7,8 @@ a small denominator cannot quietly inflate the headline number.
 
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 import pandas as pd
 
@@ -149,7 +151,7 @@ def hierarchical_rmsse(
             continue
 
         # Compute RMSSE per series in this level, then average within each group
-        level_errors: dict[str, list[float]] = {}
+        level_errors: dict[tuple[Any, ...], list[float]] = {}
         for series_id, group in pred_by_series:
             # Extract the relevant portion of the hierarchy for this series
             # Group by the columns at this level
@@ -176,7 +178,7 @@ def hierarchical_rmsse(
 
         # Average RMSSE within each group at this level
         level_averages: list[float] = []
-        for key, rmsse_vals in level_errors.items():
+        for _key, rmsse_vals in level_errors.items():
             if rmsse_vals:
                 level_averages.append(float(np.mean(rmsse_vals)))
 

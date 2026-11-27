@@ -9,10 +9,10 @@ htmlcov/
 .coverage
 
 # data + generated artifacts (never commit Kaggle data)
-data/
-artifacts/
-reports/
-!reports/.gitkeep
+/data/
+/artifacts/
+/reports/
+!/reports/.gitkeep
 
 # local config
 .env

@@ -94,7 +94,7 @@ jobs:
           curl -fsS http://127.0.0.1:8000/metrics | grep -q demand_http_requests_total
       - name: Container logs
         if: failure()
-        run: docker logs demand-ci
+        run: docker logs demand-ci 2>/dev/null || true
       - name: Stop container
         if: always()
         run: docker rm -f demand-ci || true

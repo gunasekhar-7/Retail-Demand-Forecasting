@@ -21,9 +21,9 @@ import pandas as pd
 from demand.evaluation.metrics import (
     MetricError,
     evaluate,
+    hierarchical_rmsse,
     paired_bootstrap_wape_delta,
     rmsse_per_series,
-    hierarchical_rmsse,
 )
 from demand.evaluation.splits import Fold
 from demand.features.calendar import calendar_frame
@@ -150,8 +150,6 @@ def run_backtest(
             report["mean_rmsse"] = float(np.mean(rmsse_by_fold[name]))
         # Compute hierarchical RMSSE (store-level -> dept-level -> overall)
         try:
-            from demand.evaluation.metrics import hierarchical_rmsse
-
             report["hierarchical_rmsse"] = hierarchical_rmsse(
                 subset,
                 training,

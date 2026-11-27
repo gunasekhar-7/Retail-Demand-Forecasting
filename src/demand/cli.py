@@ -41,7 +41,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIGS = ["configs/base.yaml"]
 
 
-def _print(message: str) -> None:
+def _print(message: str = "") -> None:
     print(message, flush=True)
 
 
