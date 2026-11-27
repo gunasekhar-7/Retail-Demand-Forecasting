@@ -44,7 +44,9 @@ jobs:
       - name: Install
         run: uv sync --extra dev --frozen
       - name: Build demo artifacts
-        run: uv run demand --config configs/base.yaml --config configs/demo.yaml demo
+        run: |
+          uv run demand --config configs/base.yaml --config configs/demo.yaml demo
+          chmod -R a+rX artifacts
       - name: Build image
         run: docker build --target api -t demand:ci .
       - name: Verify serving image dependency surface
@@ -77,12 +79,15 @@ jobs:
             --tmpfs /tmp \
             --cap-drop ALL \
             --security-opt no-new-privileges \
+            -e DEMAND_ARTIFACTS=/app/artifacts \
+            -e HOME=/tmp \
+            -e TMPDIR=/tmp \
             -e DEMAND_RATE_LIMIT_PER_MINUTE=600 \
             -p 127.0.0.1:8000:8000 \
             -v "$PWD/artifacts:/app/artifacts:ro" \
             demand:ci
           for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8000/health/ready >/dev/null; then break; fi
+            if curl -fsS http://127.0.0.1:8000/health/ready >/dev/null 2>&1; then break; fi
             sleep 1
           done
           curl -fsS http://127.0.0.1:8000/health/live
@@ -94,7 +99,7 @@ jobs:
           curl -fsS http://127.0.0.1:8000/metrics | grep -q demand_http_requests_total
       - name: Container logs
         if: failure()
-        run: docker logs demand-ci 2>/dev/null || true
+        run: docker logs demand-ci || true
       - name: Stop container
         if: always()
         run: docker rm -f demand-ci || true

@@ -8,6 +8,7 @@ pointer, so a bad deploy is a one-line revert.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
@@ -90,6 +91,8 @@ def _atomic_write_text(path: Path, text: str) -> None:
             handle.write(text)
             handle.flush()
             os.fsync(handle.fileno())
+        with contextlib.suppress(OSError):
+            os.chmod(temp_path, 0o644)
         os.replace(temp_path, path)
     finally:
         if temp_path.exists():
@@ -125,6 +128,8 @@ def save_run(
             candidate_id = f"{base_run_id}-{uuid.uuid4().hex[:8]}"
             candidate = runs_dir / candidate_id
         staging = Path(tempfile.mkdtemp(prefix=f".{candidate_id}.", dir=runs_dir))
+        with contextlib.suppress(OSError):
+            os.chmod(staging, 0o755)
         try:
             model.save(staging)
             spec.save(staging / "feature_spec.json")
@@ -154,6 +159,13 @@ def save_run(
             (staging / "metadata.json").write_text(
                 json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
             )
+            for root, dirs, files in os.walk(staging):
+                for d in dirs:
+                    with contextlib.suppress(OSError):
+                        os.chmod(os.path.join(root, d), 0o755)
+                for f in files:
+                    with contextlib.suppress(OSError):
+                        os.chmod(os.path.join(root, f), 0o644)
             try:
                 os.replace(staging, candidate)
             except OSError:
@@ -212,9 +224,16 @@ def load_latest(artifacts_dir: Path) -> RunArtifact:
     if not pointer.exists():
         raise RegistryError(f"no registered model under {artifacts_dir}; run `demand train` first")
     payload = json.loads(pointer.read_text(encoding="utf-8"))
-    run_dir = Path(payload["path"])
-    if not run_dir.is_absolute():
-        run_dir = artifacts_dir / "runs" / payload["run_id"]
+    run_id = str(payload.get("run_id", ""))
+    # Prefer run_id resolved relative to the supplied artifacts_dir so artifacts can be
+    # mounted into containers or moved across filesystems without broken host-absolute paths.
+    candidate_dir = (artifacts_dir / "runs" / run_id) if run_id else None
+    if candidate_dir and candidate_dir.exists():
+        run_dir = candidate_dir
+    else:
+        run_dir = Path(payload.get("path", ""))
+        if not run_dir.is_absolute():
+            run_dir = artifacts_dir / "runs" / run_id
     if not run_dir.exists():
         raise RegistryError(f"latest run points at a missing directory: {run_dir}")
     return load_run(run_dir)
