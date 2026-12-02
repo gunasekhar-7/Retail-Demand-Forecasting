@@ -5,6 +5,8 @@ construction, pandas feature engineering, a seasonal-naive baseline vs LightGBM 
 Prophet, walk-forward validation with WAPE/RMSSE and a paired bootstrap, a FastAPI
 service and a Streamlit dashboard.
 
+[![GitHub](https://img.shields.io/badge/GitHub-%23121011.svg?style=for-the-badge&logo=github&logoColor=white)](https://github.com/gunasekhar-7/Retail-Demand-Forecasting)
+
 The evaluation protocol is the point of the project: every reported number comes from
 out-of-sample folds produced by `demand backtest`, and the training/serving paths share
 one frozen feature contract.
@@ -295,4 +297,10 @@ docs/               spec and decision records
 Code is MIT licensed. The M5 dataset is provided by Walmart for the Kaggle competition
 and is subject to Kaggle's competition rules; it is not redistributed here. The synthetic
 generator is original code and produces no Walmart data.
+
+<details><summary>📦 View source on GitHub</summary>
+
+<https://github.com/gunasekhar-7/Retail-Demand-Forecasting>
+
+</details>
 "# Retail-Demand-Forecasting" 
